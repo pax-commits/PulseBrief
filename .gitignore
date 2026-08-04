@@ -12,7 +12,6 @@ frontend/dist
 __debug_bin*
 
 /bin/
-/build/
 /dist/
 
 # 日志和临时文件
