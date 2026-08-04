@@ -1,0 +1,48 @@
+build/bin
+node_modules
+frontend/dist
+# 编译产物
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+__debug_bin*
+
+/bin/
+/build/
+/dist/
+
+# 日志和临时文件
+*.log
+*.tmp
+*.temp
+/logs/
+/tmp/
+
+# 测试覆盖率
+coverage.out
+coverage.html
+
+# GoLand
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# 本地配置和敏感文件
+.env
+.env.*
+config.local.*
+*.pem
+*.key
