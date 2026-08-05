@@ -2,7 +2,7 @@ package bootstrap
 
 import (
 	"PulseBrief/internal/infrastructure/db"
-	transport "PulseBrief/internal/transport/wails"
+	transport "PulseBrief/internal/transport/wailsapi"
 	"PulseBrief/internal/workspace"
 	"context"
 	"database/sql"
