@@ -1,8 +1,10 @@
-package main
+package bootstrap
 
 import (
 	"context"
 	"fmt"
+
+	ws "PulseBrief/internal/workspace"
 )
 
 // App struct
@@ -24,4 +26,8 @@ func (a *App) startup(ctx context.Context) {
 // Greet returns a greeting for the given name
 func (a *App) Greet(name string) string {
 	return fmt.Sprintf("Hello %s, It's show time!", name)
+}
+
+func (a *App) CreateWorkspace(req ws.WorkspaceCreateRequest) string {
+	space := ws.NewWorkspace(req)
 }
