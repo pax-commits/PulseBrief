@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from "vue";
-import { Create } from "../../wailsjs/go/api/WorkspaceAPI";
+import { Create } from "../../wailsjs/go/wailsapi/WorkspaceAPI";
 
 const submitting = ref(false);
 const errorMessage = ref("");

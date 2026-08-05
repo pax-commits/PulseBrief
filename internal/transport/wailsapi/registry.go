@@ -1,4 +1,4 @@
-package api
+package wailsapi
 
 import (
 	"PulseBrief/internal/workspace"
