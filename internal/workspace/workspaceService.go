@@ -41,7 +41,7 @@ type RuntimeManager interface {
 //   - 调用 Repository 保存数据；
 //   - 通知运行时组件重新加载配置。
 type Service struct {
-	repository     Repository
+	repository     WorkspaceRepository
 	idGenerator    IDGenerator
 	runtimeManager RuntimeManager
 	now            func() time.Time
@@ -52,14 +52,10 @@ type Service struct {
 // repository 和 idGenerator 是必需依赖。
 // runtimeManager 可以为 nil，表示当前环境不需要启动文件监听和调度任务。
 func NewService(
-	repository Repository,
+	repository WorkspaceRepository,
 	idGenerator IDGenerator,
 	runtimeManager RuntimeManager,
 ) (*Service, error) {
-	if repository == nil {
-		return nil, errors.New("workspace repository is nil")
-	}
-
 	if idGenerator == nil {
 		return nil, errors.New("workspace id generator is nil")
 	}
