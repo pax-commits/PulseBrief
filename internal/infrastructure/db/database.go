@@ -1,4 +1,4 @@
-package sqlite
+package db
 
 import (
 	"context"
@@ -36,6 +36,10 @@ type Config struct {
 	// SQLite 同一时间只允许一个写事务。
 	// 对于当前桌面应用，第一版推荐设置为 1，减少 database is locked。
 	MaxOpenConns int
+}
+
+func InitDb(ctx context.Context, config Config) (*sql.DB, error) {
+	return Open(ctx, config)
 }
 
 // Open 打开 SQLite 数据库。

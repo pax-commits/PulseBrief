@@ -13,6 +13,7 @@ import (
 var assets embed.FS
 
 func main() {
+
 	// Create an instance of the app structure
 	app := bootstrap.NewApp()
 
@@ -26,9 +27,7 @@ func main() {
 		},
 		BackgroundColour: &options.RGBA{R: 27, G: 38, B: 54, A: 1},
 		OnStartup:        app.Startup,
-		Bind: []interface{}{
-			app,
-		},
+		Bind:             app.Bindings(),
 	})
 
 	if err != nil {

@@ -10,7 +10,7 @@ frontend/dist
 *.test
 *.out
 __debug_bin*
-
+data
 /bin/
 /dist/
 

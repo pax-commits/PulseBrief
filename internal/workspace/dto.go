@@ -1,7 +1,6 @@
 package workspace
 
-import "time"
-
+// WorkspaceCreateRequest 创建工作空间请求。
 type WorkspaceCreateRequest struct {
 	Name         string            `json:"name"`
 	Description  string            `json:"description"`
@@ -11,16 +10,15 @@ type WorkspaceCreateRequest struct {
 	AIConfig     AIConfigReference `json:"aiConfig"`
 }
 
-// WorkspaceResponse 是返回给前端的工作空间数据。
+// WorkspaceUpdateRequest 更新工作空间请求。
 //
-// 不建议直接把 Workspace 领域实体暴露给前端，
-// 因此前端使用单独的 Response DTO。
-type WorkspaceResponse struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Status      string `json:"status"`
-
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+// Status 不放在这里修改，启用和禁用通过单独接口完成。
+type WorkspaceUpdateRequest struct {
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	Description  string            `json:"description"`
+	WatchConfig  WatchConfig       `json:"watchConfig"`
+	WorkSchedule WorkSchedule      `json:"workSchedule"`
+	ReportConfig ReportConfig      `json:"reportConfig"`
+	AIConfig     AIConfigReference `json:"aiConfig"`
 }
