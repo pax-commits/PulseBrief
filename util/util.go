@@ -943,3 +943,46 @@ func SameDate(left, right time.Time) bool {
 		left.Month() == right.Month() &&
 		left.Day() == right.Day()
 }
+
+// GenerateUUID 生成一个 UUID v4。
+//
+// UUID v4 使用随机数生成，格式如下：
+//
+//	xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
+//
+// 返回示例：
+//
+//	8d347860-7e1d-4fb3-865e-f96e58ca9218
+//
+// 当系统安全随机数生成失败时，会返回错误。
+func GenerateUUID() (string, error) {
+	// UUID 一共由 16 个字节，即 128 位组成。
+	data := make([]byte, 16)
+
+	// 使用 crypto/rand 生成密码学安全的随机数据。
+	if _, err := rand.Read(data); err != nil {
+		return "", fmt.Errorf("生成 UUID 随机数据失败: %w", err)
+	}
+
+	// 设置 UUID 的版本号为 4。
+	//
+	// UUID 的第 7 个字节高 4 位用于表示版本号。
+	// 0100 表示 UUID v4。
+	data[6] = (data[6] & 0x0f) | 0x40
+
+	// 设置 UUID 的变体为 RFC 4122。
+	//
+	// 第 9 个字节高两位设置为 10。
+	data[8] = (data[8] & 0x3f) | 0x80
+
+	// 按照 UUID 标准格式输出：
+	// 8位-4位-4位-4位-12位
+	return fmt.Sprintf(
+		"%x-%x-%x-%x-%x",
+		data[0:4],
+		data[4:6],
+		data[6:8],
+		data[8:10],
+		data[10:16],
+	), nil
+}

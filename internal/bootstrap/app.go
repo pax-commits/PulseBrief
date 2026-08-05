@@ -1,33 +1,61 @@
 package bootstrap
 
 import (
+	"PulseBrief/internal/infrastructure/db"
+	transport "PulseBrief/internal/transport/wails"
+	"PulseBrief/internal/workspace"
 	"context"
-	"fmt"
-
-	ws "PulseBrief/internal/workspace"
+	"database/sql"
 )
 
-// App struct
 type App struct {
 	ctx context.Context
+
+	sqlDB    *sql.DB
+	registry *transport.Registry
 }
 
-// NewApp creates a new App application struct
 func NewApp() *App {
-	return &App{}
+	return &App{
+		// Registry 必须在 Bindings 调用前创建。
+		registry: transport.NewRegistry(),
+	}
 }
 
-// Startup is called when the app starts. The context is saved
-// so we can call the runtime methods
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
+
+	sqlDB, err := db.InitDb(ctx, db.Config{
+		Path:         ".\\data\\pulsebrief.db",
+		MaxOpenConns: 1,
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	if err := db.InitSchema(ctx, sqlDB); err != nil {
+		_ = sqlDB.Close()
+		panic(err)
+	}
+
+	repository := db.NewWorkspaceRepository(sqlDB)
+	service := workspace.NewService(repository)
+
+	// Startup 只负责注入运行时依赖。
+	a.registry.Init(ctx, service)
+
+	a.sqlDB = sqlDB
 }
 
-// Greet returns a greeting for the given name
-func (a *App) Greet(name string) string {
-	return fmt.Sprintf("Hello %s, It's show time!", name)
+func (a *App) Bindings() []any {
+	if a.registry == nil {
+		panic("bootstrap.App: registry 未初始化")
+	}
+	return a.registry.Bindings()
 }
 
-func (a *App) CreateWorkspace(req ws.WorkspaceCreateRequest) string {
-	return ""
+func (a *App) Shutdown(_ context.Context) {
+	if a.sqlDB != nil {
+		_ = a.sqlDB.Close()
+	}
 }
