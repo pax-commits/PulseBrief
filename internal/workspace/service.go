@@ -1,12 +1,14 @@
 package workspace
 
 import (
+	logger "PulseBrief/internal/common"
+	"PulseBrief/util"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
 
-	"PulseBrief/util"
+	"go.uber.org/zap"
 )
 
 // Service 是工作空间业务服务。
@@ -26,33 +28,23 @@ func NewService(repository Repository) *Service {
 	if repository == nil {
 		panic("workspace.NewService: repository 不能为空")
 	}
-
 	return &Service{
 		repository: repository,
 	}
 }
 
 // Create 创建工作空间。
-func (s *Service) Create(
-	ctx context.Context,
-	req WorkspaceCreateRequest,
-) (*Workspace, error) {
+func (s *Service) Create(ctx context.Context, req WorkspaceCreateRequest) (*Workspace, error) {
+	log := logger.FromContext(ctx)
 	name := strings.TrimSpace(req.Name)
 
 	if name == "" {
 		return nil, errors.New("工作空间名称不能为空")
 	}
 
-	exists, err := s.repository.ExistsByName(
-		ctx,
-		name,
-		"",
-	)
+	exists, err := s.repository.ExistsByName(ctx, name, "")
 	if err != nil {
-		return nil, fmt.Errorf(
-			"检查工作空间名称失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("检查工作空间名称失败: %w", err)
 	}
 
 	if exists {
@@ -61,10 +53,7 @@ func (s *Service) Create(
 
 	id, err := util.GenerateUUID()
 	if err != nil {
-		return nil, fmt.Errorf(
-			"生成工作空间 ID 失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("生成工作空间 ID 失败: %w", err)
 	}
 
 	entity, err := NewWorkspace(
@@ -77,27 +66,26 @@ func (s *Service) Create(
 		req.AIConfig,
 	)
 	if err != nil {
-		return nil, fmt.Errorf(
-			"创建工作空间对象失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("创建工作空间对象失败: %w", err)
 	}
 
 	if err := s.repository.Create(ctx, entity); err != nil {
-		return nil, fmt.Errorf(
-			"保存工作空间失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("保存工作空间失败: %w", err)
 	}
+
+	log.Info(
+		"workspace created",
+		zap.String("workspace_id", entity.ID),
+		zap.String("workspace_name", entity.Name),
+	)
 
 	return entity, nil
 }
 
 // Update 更新工作空间。
-func (s *Service) Update(
-	ctx context.Context,
-	req WorkspaceUpdateRequest,
-) (*Workspace, error) {
+func (s *Service) Update(ctx context.Context, req WorkspaceUpdateRequest) (*Workspace, error) {
+	log := logger.FromContext(ctx)
+
 	id := strings.TrimSpace(req.ID)
 	if id == "" {
 		return nil, errors.New("工作空间 ID 不能为空")
@@ -110,23 +98,12 @@ func (s *Service) Update(
 
 	entity, err := s.repository.FindByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf(
-			"查询工作空间失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("查询工作空间失败: %w", err)
 	}
 
-	// 排除当前 Workspace，检查其他 Workspace 是否使用了相同名称。
-	exists, err := s.repository.ExistsByName(
-		ctx,
-		name,
-		id,
-	)
+	exists, err := s.repository.ExistsByName(ctx, name, id)
 	if err != nil {
-		return nil, fmt.Errorf(
-			"检查工作空间名称失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("检查工作空间名称失败: %w", err)
 	}
 
 	if exists {
@@ -134,84 +111,64 @@ func (s *Service) Update(
 	}
 
 	if err := entity.Rename(name); err != nil {
-		return nil, fmt.Errorf(
-			"修改工作空间名称失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("修改工作空间名称失败: %w", err)
 	}
 
 	entity.UpdateDescription(req.Description)
 
 	if err := entity.UpdateWatchConfig(req.WatchConfig); err != nil {
-		return nil, fmt.Errorf(
-			"修改文件监听配置失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("修改文件监听配置失败: %w", err)
 	}
 
 	if err := entity.UpdateWorkSchedule(req.WorkSchedule); err != nil {
-		return nil, fmt.Errorf(
-			"修改工作时间配置失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("修改工作时间配置失败: %w", err)
 	}
 
 	if err := entity.UpdateReportConfig(req.ReportConfig); err != nil {
-		return nil, fmt.Errorf(
-			"修改报告配置失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("修改报告配置失败: %w", err)
 	}
 
 	if err := entity.UpdateAIConfig(req.AIConfig); err != nil {
-		return nil, fmt.Errorf(
-			"修改 AI 配置失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("修改 AI 配置失败: %w", err)
 	}
 
 	if err := entity.Validate(); err != nil {
-		return nil, fmt.Errorf(
-			"工作空间数据校验失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("工作空间数据校验失败: %w", err)
 	}
 
 	if err := s.repository.Update(ctx, entity); err != nil {
-		return nil, fmt.Errorf(
-			"保存工作空间修改失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("保存工作空间修改失败: %w", err)
 	}
+
+	log.Info(
+		"workspace updated",
+		zap.String("workspace_id", entity.ID),
+		zap.String("workspace_name", entity.Name),
+	)
 
 	return entity, nil
 }
 
 // Delete 删除工作空间。
-func (s *Service) Delete(
-	ctx context.Context,
-	id string,
-) error {
+func (s *Service) Delete(ctx context.Context, id string) error {
+	log := logger.FromContext(ctx)
+
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return errors.New("工作空间 ID 不能为空")
 	}
 
 	if err := s.repository.Delete(ctx, id); err != nil {
-		return fmt.Errorf(
-			"删除工作空间失败: %w",
-			err,
-		)
+		return fmt.Errorf("删除工作空间失败: %w", err)
 	}
+
+	log.Info("workspace deleted", zap.String("workspace_id", id))
 
 	return nil
 }
 
 // FindByID 根据 ID 查询工作空间。
-func (s *Service) FindByID(
-	ctx context.Context,
-	id string,
-) (*Workspace, error) {
+func (s *Service) FindByID(ctx context.Context, id string) (*Workspace, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return nil, errors.New("工作空间 ID 不能为空")
@@ -219,35 +176,30 @@ func (s *Service) FindByID(
 
 	entity, err := s.repository.FindByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf(
-			"查询工作空间失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("查询工作空间失败: %w", err)
 	}
+
+	logger.FromContext(ctx).Debug("workspace found", zap.String("workspace_id", id))
 
 	return entity, nil
 }
 
 // List 查询全部工作空间。
-func (s *Service) List(
-	ctx context.Context,
-) ([]*Workspace, error) {
+func (s *Service) List(ctx context.Context) ([]*Workspace, error) {
 	items, err := s.repository.List(ctx)
 	if err != nil {
-		return nil, fmt.Errorf(
-			"查询工作空间列表失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("查询工作空间列表失败: %w", err)
 	}
+
+	logger.FromContext(ctx).Debug("workspace list loaded", zap.Int("count", len(items)))
 
 	return items, nil
 }
 
 // Enable 启用工作空间。
-func (s *Service) Enable(
-	ctx context.Context,
-	id string,
-) (*Workspace, error) {
+func (s *Service) Enable(ctx context.Context, id string) (*Workspace, error) {
+	log := logger.FromContext(ctx)
+
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return nil, errors.New("工作空间 ID 不能为空")
@@ -255,41 +207,33 @@ func (s *Service) Enable(
 
 	entity, err := s.repository.FindByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf(
-			"查询工作空间失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("查询工作空间失败: %w", err)
 	}
 
-	// 已启用则直接返回，不重复更新数据库。
 	if entity.IsEnabled() {
+		log.Debug("workspace already enabled", zap.String("workspace_id", id))
 		return entity, nil
 	}
 
 	entity.Enable()
 
 	if err := entity.Validate(); err != nil {
-		return nil, fmt.Errorf(
-			"启用后的工作空间数据校验失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("启用后的工作空间数据校验失败: %w", err)
 	}
 
 	if err := s.repository.Update(ctx, entity); err != nil {
-		return nil, fmt.Errorf(
-			"保存工作空间启用状态失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("保存工作空间启用状态失败: %w", err)
 	}
+
+	log.Info("workspace enabled", zap.String("workspace_id", id))
 
 	return entity, nil
 }
 
 // Disable 禁用工作空间。
-func (s *Service) Disable(
-	ctx context.Context,
-	id string,
-) (*Workspace, error) {
+func (s *Service) Disable(ctx context.Context, id string) (*Workspace, error) {
+	log := logger.FromContext(ctx)
+
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return nil, errors.New("工作空间 ID 不能为空")
@@ -297,32 +241,25 @@ func (s *Service) Disable(
 
 	entity, err := s.repository.FindByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf(
-			"查询工作空间失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("查询工作空间失败: %w", err)
 	}
 
-	// 已禁用则直接返回，不重复更新数据库。
 	if !entity.IsEnabled() {
+		log.Debug("workspace already disabled", zap.String("workspace_id", id))
 		return entity, nil
 	}
 
 	entity.Disable()
 
 	if err := entity.Validate(); err != nil {
-		return nil, fmt.Errorf(
-			"禁用后的工作空间数据校验失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("禁用后的工作空间数据校验失败: %w", err)
 	}
 
 	if err := s.repository.Update(ctx, entity); err != nil {
-		return nil, fmt.Errorf(
-			"保存工作空间禁用状态失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("保存工作空间禁用状态失败: %w", err)
 	}
+
+	log.Info("workspace disabled", zap.String("workspace_id", id))
 
 	return entity, nil
 }

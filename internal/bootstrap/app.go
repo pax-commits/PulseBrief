@@ -1,11 +1,14 @@
 package bootstrap
 
 import (
+	logger "PulseBrief/internal/common"
 	"PulseBrief/internal/infrastructure/db"
 	transport "PulseBrief/internal/transport/wailsapi"
 	"PulseBrief/internal/workspace"
 	"context"
 	"database/sql"
+
+	"go.uber.org/zap"
 )
 
 type App struct {
@@ -16,6 +19,12 @@ type App struct {
 }
 
 func NewApp() *App {
+	err := logger.Init()
+	logger.SetLevel(zap.DebugLevel)
+
+	if err != nil {
+		panic(err)
+	}
 	return &App{
 		// Registry 必须在 Bindings 调用前创建。
 		registry: transport.NewRegistry(),
