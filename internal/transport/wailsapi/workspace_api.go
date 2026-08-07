@@ -3,6 +3,9 @@ package wailsapi
 import (
 	"PulseBrief/internal/workspace"
 	"context"
+	"errors"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // WorkspaceAPI 是暴露给 Wails 前端的工作空间接口。
@@ -17,6 +20,7 @@ func NewWorkspaceAPI() *WorkspaceAPI {
 	return &WorkspaceAPI{}
 }
 
+// Init 初始化 Workspace API。
 func (a *WorkspaceAPI) Init(ctx context.Context, service *workspace.Service) {
 	a.ctx = ctx
 	a.service = service
@@ -51,9 +55,33 @@ func (a *WorkspaceAPI) GetByID(id string) (*workspace.Workspace, error) {
 }
 
 // List 查询全部工作空间。
+//
+// 适用于工作空间切换器等数据量较小的场景。
 func (a *WorkspaceAPI) List() ([]*workspace.Workspace, error) {
 	return executeRequest(a.ctx, "workspace.list", func(ctx context.Context) ([]*workspace.Workspace, error) {
 		return a.service.List(ctx)
+	})
+}
+
+// ListPage 分页查询工作空间。
+//
+// 适用于工作空间管理页面，支持分页、搜索、筛选。
+func (a *WorkspaceAPI) ListPage(req workspace.WorkspaceListRequest) (*WorkspacePageResponse, error) {
+	return executeRequest(a.ctx, "workspace.list_page", func(ctx context.Context) (*WorkspacePageResponse, error) {
+		result, err := a.service.ListPage(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+
+		return &WorkspacePageResponse{
+			Items:       result.Items,
+			Total:       result.Meta.Total,
+			Page:        result.Meta.Page,
+			PageSize:    result.Meta.PageSize,
+			TotalPages:  result.Meta.TotalPages,
+			HasPrevious: result.Meta.HasPrevious,
+			HasNext:     result.Meta.HasNext,
+		}, nil
 	})
 }
 
@@ -69,4 +97,20 @@ func (a *WorkspaceAPI) Disable(id string) (*workspace.Workspace, error) {
 	return executeRequest(a.ctx, "workspace.disable", func(ctx context.Context) (*workspace.Workspace, error) {
 		return a.service.Disable(ctx, id)
 	})
+}
+
+// SelectWatchPath 打开系统原生对话框并返回用户选择的监听路径。
+func (a *WorkspaceAPI) SelectWatchPath(pathType string) (string, error) {
+	switch pathType {
+	case "directory":
+		return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+			Title: "选择监听文件夹",
+		})
+	case "file":
+		return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+			Title: "选择监听文件",
+		})
+	default:
+		return "", errors.New("不支持的监听路径类型")
+	}
 }

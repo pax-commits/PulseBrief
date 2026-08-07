@@ -6,7 +6,7 @@ import Avatar from "../common/Avatar.vue";
 defineProps({
   currentWorkspace: {
     type: Object,
-    required: true,
+    default: null,
   },
   searchKeyword: {
     type: String,
@@ -51,10 +51,11 @@ defineEmits([
       type="button"
       class="workspace-select"
       @click="$emit('selectWorkspace')"
+      :disabled="!currentWorkspace"
     >
       <BaseIcon name="building" :size="19" />
 
-      <span>{{ currentWorkspace.name }}</span>
+      <span>{{ currentWorkspace?.name || "请选择工作空间" }}</span>
 
       <BaseIcon name="chevronDown" :size="17" />
     </button>

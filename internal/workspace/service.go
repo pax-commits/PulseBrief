@@ -2,6 +2,7 @@ package workspace
 
 import (
 	logger "PulseBrief/internal/common"
+	"PulseBrief/internal/pagination"
 	"PulseBrief/util"
 	"context"
 	"errors"
@@ -194,6 +195,35 @@ func (s *Service) List(ctx context.Context) ([]*Workspace, error) {
 	logger.FromContext(ctx).Debug("workspace list loaded", zap.Int("count", len(items)))
 
 	return items, nil
+}
+
+func (s *Service) ListPage(ctx context.Context, req WorkspaceListRequest) (pagination.Result[WorkspaceListItem], error) {
+	params, err := pagination.Normalize(req.Page, req.PageSize, pagination.DefaultConfig())
+	if err != nil {
+		return pagination.Result[WorkspaceListItem]{}, fmt.Errorf("分页参数错误: %w", err)
+	}
+
+	query := WorkspaceListQuery{
+		Keyword: strings.TrimSpace(req.Keyword),
+		Status:  strings.TrimSpace(req.Status),
+		Limit:   params.Limit,
+		Offset:  params.Offset,
+	}
+
+	items, total, err := s.repository.ListPage(ctx, query)
+	if err != nil {
+		return pagination.Result[WorkspaceListItem]{}, fmt.Errorf("分页查询工作空间失败: %w", err)
+	}
+
+	logger.FromContext(ctx).Debug(
+		"workspace page loaded",
+		zap.Int("count", len(items)),
+		zap.Int64("total", total),
+		zap.Int("page", params.Page),
+		zap.Int("page_size", params.PageSize),
+	)
+
+	return pagination.NewResult(items, total, params), nil
 }
 
 // Enable 启用工作空间。

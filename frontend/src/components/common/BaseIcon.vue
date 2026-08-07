@@ -94,6 +94,12 @@ const iconMap = {
   plus: [
     ["path", { d: "M12 5v14M5 12h14" }],
   ],
+  x: [
+    ["path", { d: "M18 6 6 18M6 6l12 12" }],
+  ],
+  trash: [
+    ["path", { d: "M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 10v7M14 10v7" }],
+  ],
   more: [
     ["circle", { cx: "5", cy: "12", r: "1" }],
     ["circle", { cx: "12", cy: "12", r: "1" }],

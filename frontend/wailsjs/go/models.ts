@@ -1,3 +1,50 @@
+export namespace wailsapi {
+	
+	export class WorkspacePageResponse {
+	    items: workspace.WorkspaceListItem[];
+	    total: number;
+	    page: number;
+	    pageSize: number;
+	    totalPages: number;
+	    hasPrevious: boolean;
+	    hasNext: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new WorkspacePageResponse(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.items = this.convertValues(source["items"], workspace.WorkspaceListItem);
+	        this.total = source["total"];
+	        this.page = source["page"];
+	        this.pageSize = source["pageSize"];
+	        this.totalPages = source["totalPages"];
+	        this.hasPrevious = source["hasPrevious"];
+	        this.hasNext = source["hasNext"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
 export namespace workspace {
 	
 	export class AIConfigReference {
@@ -270,6 +317,42 @@ export namespace workspace {
 		    }
 		    return a;
 		}
+	}
+	export class WorkspaceListItem {
+	    id: string;
+	    name: string;
+	    description: string;
+	    status: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new WorkspaceListItem(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.description = source["description"];
+	        this.status = source["status"];
+	    }
+	}
+	export class WorkspaceListRequest {
+	    page: number;
+	    pageSize: number;
+	    keyword: string;
+	    status: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new WorkspaceListRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.page = source["page"];
+	        this.pageSize = source["pageSize"];
+	        this.keyword = source["keyword"];
+	        this.status = source["status"];
+	    }
 	}
 	export class WorkspaceUpdateRequest {
 	    id: string;
