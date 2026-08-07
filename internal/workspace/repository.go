@@ -13,5 +13,7 @@ type Repository interface {
 
 	List(ctx context.Context) ([]*Workspace, error)
 
+	ListPage(ctx context.Context, query WorkspaceListQuery) ([]WorkspaceListItem, int64, error)
+
 	ExistsByName(ctx context.Context, name string, excludeID string) (bool, error)
 }

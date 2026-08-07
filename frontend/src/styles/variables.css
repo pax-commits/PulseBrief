@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light;
+
+  --color-primary: #246bfd;
+  --color-primary-hover: #175cd3;
+  --color-primary-active: #1249b8;
+  --color-primary-soft: #edf4ff;
+
+  --color-success: #12b76a;
+  --color-success-soft: #eafbf2;
+  --color-warning: #f79009;
+  --color-warning-soft: #fff4e5;
+  --color-danger: #f04438;
+  --color-danger-soft: #fff0ee;
+  --color-purple: #7a5af8;
+  --color-purple-soft: #f2efff;
+
+  --color-text-primary: #101828;
+  --color-text-secondary: #475467;
+  --color-text-tertiary: #667085;
+  --color-text-muted: #98a2b3;
+
+  --color-page: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-muted: #f2f4f7;
+
+  --color-border: #e4eaf2;
+  --color-border-strong: #d5dde8;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 11px;
+  --radius-lg: 15px;
+  --radius-xl: 18px;
+  --radius-round: 999px;
+
+  --shadow-card:
+    0 8px 26px rgba(17, 41, 78, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --shadow-card-hover:
+    0 14px 30px rgba(17, 41, 78, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --shadow-primary:
+    0 12px 25px rgba(36, 107, 253, 0.24);
+
+  --sidebar-width: 238px;
+  --header-height: 96px;
+  --content-gap: 14px;
+
+  --font-family:
+    Inter,
+    "SF Pro Display",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+
+  --transition-fast: 0.16s ease;
+  --transition-normal: 0.22s ease;
+}

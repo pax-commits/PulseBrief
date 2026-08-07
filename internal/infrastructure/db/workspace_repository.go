@@ -24,6 +24,55 @@ func NewWorkspaceRepository(db *sql.DB) ws.Repository {
 	}
 }
 
+func (w *workspaceRepository) List(
+	ctx context.Context,
+) ([]*ws.Workspace, error) {
+	const query = `
+SELECT
+    id,
+    name,
+    description,
+    status,
+    watch_config,
+    work_schedule,
+    report_config,
+    ai_config,
+    created_at,
+    updated_at
+FROM workspaces
+ORDER BY created_at DESC;
+`
+
+	rows, err := w.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("查询 workspace 列表失败: %w", err)
+	}
+	defer rows.Close()
+
+	result := make([]*ws.Workspace, 0)
+
+	for rows.Next() {
+		obj, err := scanWorkspace(rows)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"读取 workspace 数据失败: %w",
+				err,
+			)
+		}
+
+		result = append(result, obj)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf(
+			"遍历 workspace 数据失败: %w",
+			err,
+		)
+	}
+
+	return result, nil
+}
+
 // Create 新增工作空间。
 func (w *workspaceRepository) Create(
 	ctx context.Context,
@@ -276,54 +325,110 @@ WHERE id = ?;
 	return obj, nil
 }
 
-// List 查询所有工作空间。
-func (w *workspaceRepository) List(
-	ctx context.Context,
-) ([]*ws.Workspace, error) {
-	const query = `
-SELECT
-    id,
-    name,
-    description,
-    status,
-    watch_config,
-    work_schedule,
-    report_config,
-    ai_config,
-    created_at,
-    updated_at
-FROM workspaces
-ORDER BY created_at DESC;
-`
+func (r *workspaceRepository) queryWorkspaceList(ctx context.Context, query ws.WorkspaceListQuery) ([]ws.WorkspaceListItem, error) {
+	sqlText := `
+		SELECT
+			id,
+			name,
+			description,
+			status
+		FROM workspaces
+		WHERE
+			(? = '' OR name LIKE ?)
+			AND (? = '' OR status = ?)
+		ORDER BY created_at DESC, id DESC
+		LIMIT ?
+		OFFSET ?
+	`
 
-	rows, err := w.db.QueryContext(ctx, query)
+	keyword := ""
+	if query.Keyword != "" {
+		keyword = "%" + query.Keyword + "%"
+	}
+
+	rows, err := r.db.QueryContext(
+		ctx,
+		sqlText,
+		query.Keyword,
+		keyword,
+		query.Status,
+		query.Status,
+		query.Limit,
+		query.Offset,
+	)
 	if err != nil {
-		return nil, fmt.Errorf("查询 workspace 列表失败: %w", err)
+		return nil, fmt.Errorf("查询工作空间列表失败: %w", err)
 	}
 	defer rows.Close()
 
-	result := make([]*ws.Workspace, 0)
+	items := make([]ws.WorkspaceListItem, 0, query.Limit)
 
 	for rows.Next() {
-		obj, err := scanWorkspace(rows)
-		if err != nil {
-			return nil, fmt.Errorf(
-				"读取 workspace 数据失败: %w",
-				err,
-			)
+		var item ws.WorkspaceListItem
+
+		if err := rows.Scan(
+			&item.ID,
+			&item.Name,
+			&item.Description,
+			&item.Status,
+		); err != nil {
+			return nil, fmt.Errorf("扫描工作空间列表失败: %w", err)
 		}
 
-		result = append(result, obj)
+		items = append(items, item)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf(
-			"遍历 workspace 数据失败: %w",
-			err,
-		)
+		return nil, fmt.Errorf("遍历工作空间列表失败: %w", err)
 	}
 
-	return result, nil
+	return items, nil
+}
+
+func (r *workspaceRepository) countWorkspaceList(ctx context.Context, query ws.WorkspaceListQuery) (int64, error) {
+	sqlText := `
+		SELECT COUNT(1)
+		FROM workspaces
+		WHERE
+			(? = '' OR name LIKE ?)
+			AND (? = '' OR status = ?)
+	`
+
+	keyword := ""
+	if query.Keyword != "" {
+		keyword = "%" + query.Keyword + "%"
+	}
+
+	var total int64
+
+	err := r.db.QueryRowContext(
+		ctx,
+		sqlText,
+		query.Keyword,
+		keyword,
+		query.Status,
+		query.Status,
+	).Scan(&total)
+	if err != nil {
+		return 0, fmt.Errorf("查询工作空间总数失败: %w", err)
+	}
+
+	return total, nil
+}
+
+// List 查询所有工作空间。
+func (r *workspaceRepository) ListPage(ctx context.Context, query ws.WorkspaceListQuery) ([]ws.WorkspaceListItem, int64, error) {
+	items, err := r.queryWorkspaceList(ctx, query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	total, err := r.countWorkspaceList(ctx, query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return items, total, nil
 }
 
 // ExistsByName 判断工作空间名称是否存在。

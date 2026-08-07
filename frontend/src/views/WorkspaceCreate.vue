@@ -1,6 +1,6 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
-import { Create } from "../../wailsjs/go/wailsapi/WorkspaceAPI";
+import {computed, reactive, ref} from "vue";
+import {Create} from "../../wailsjs/go/wailsapi/WorkspaceAPI";
 
 const submitting = ref(false);
 const errorMessage = ref("");
@@ -246,9 +246,7 @@ async function submitWorkspace() {
   try {
     const request = buildRequest();
 
-    const result = await Create(request);
-
-    createdWorkspace.value = result;
+    createdWorkspace.value = await Create(request);
   } catch (error) {
     errorMessage.value =
         error?.message ||

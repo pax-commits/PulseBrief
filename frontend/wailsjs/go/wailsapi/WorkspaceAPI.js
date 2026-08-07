@@ -30,6 +30,14 @@ export function List() {
   return window['go']['wailsapi']['WorkspaceAPI']['List']();
 }
 
+export function ListPage(arg1) {
+  return window['go']['wailsapi']['WorkspaceAPI']['ListPage'](arg1);
+}
+
+export function SelectWatchPath(arg1) {
+  return window['go']['wailsapi']['WorkspaceAPI']['SelectWatchPath'](arg1);
+}
+
 export function Update(arg1) {
   return window['go']['wailsapi']['WorkspaceAPI']['Update'](arg1);
 }
